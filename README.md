@@ -4,7 +4,7 @@
 ## Miembros del grupo L5-AM-8
 | Integrantes |  |
 | :--- | :---: |
-| 1. Morilla Rodríguez, Jorge <br><br>2. Gallardo Carvajal, Miguel Ángel <br><br>3. Diaz Aguilar, Miguel <br><br>4. Apellidos, Nombre | <!-- <img src="foto_grupo.jpg" height="300" alt="Grupo"> --> |
+| 1. Morilla Rodríguez, Jorge <br><br>2. Gallardo Carvajal, Miguel Ángel | <!-- <img src="foto_grupo.jpg" height="300" alt="Grupo"> --> |
 
 
 ---
@@ -33,7 +33,7 @@
       - [5.2.2 Avería de un tren en Dos Hermanas](#522-avería-de-un-tren-en-dos-hermanas)
 - [6. Matrices de trazabilidad](#6-matrices-de-trazabilidad)
   - [Matriz de Trazabilidad - Entidades](#matriz-de-trazabilidad---entidades)
-  - [Matriz de Trazabilidad - Relaciones y Restricciones](#matriz-de-trazabilidad---relaciones-y-restricciones)
+  - [Matriz de Trazabilidad - Asociaciones y Restricciones](#matriz-de-trazabilidad---asociaciones-y-restricciones)
 - [7. Modelo relacional en 3FN](#7-modelo-relacional-en-3fn)
   - [7.1. Justificación de la estrategia de transformación de jerarquías](#71-justificación-de-la-estrategia-de-transformación-de-jerarquías)
 - [8. Matriz de trazabilidad MC/SQL](#8-matriz-de-trazabilidad-mcsql-opcional)
@@ -94,7 +94,7 @@ La empresa necesita una nueva base de datos que centralice la red (centrales, es
 
 - **Cliente**: Usuario registrado que consulta viajes y compra billetes.
 
-- **Conductor**: Empleado encargado de conducir los vehículos en los viajes. Tiene una licencia con fecha de caducidad y una habilitación para un tipo de transporte.
+- **Conductor**: Empleado encargado de conducir los vehículos en los viajes. Tiene una licencia con fecha de caducidad y una habilitación para un tipo de transporte, y está asignado a una o varias líneas, que son las únicas en las que puede conducir.
 
 - **Controlador**: Empleado que trabaja en una central de control durante un turno, anota los pasos de los viajes por las estaciones y reporta incidencias.
 
@@ -117,7 +117,7 @@ La empresa necesita una nueva base de datos que centralice la red (centrales, es
 - **Habilitación**: Tipo de transporte que un conductor está autorizado a conducir:
   AUTOBUS o TREN.
 
-- **Incidencia**: Suceso que afecta al servicio normal de un viaje o de una estación. Puede ser de tipo AVERIA, RETRASO, ACCIDENTE, METEOROLOGICA, SEGURIDAD u OTRA.
+- **Incidencia**: Suceso que afecta al servicio normal de uno o varios viajes; si no hay viaje, no hay incidencia. Puede ocurrir en una estación e implicar a uno o varios vehículos. Puede ser de tipo AVERIA, RETRASO, ACCIDENTE, METEOROLOGICA, SEGURIDAD u OTRA.
 
 - **Intermodal (estación)**: Estación en la que paran tanto líneas de autobús como de tren, permitiendo transbordos entre ambos medios.
 
@@ -325,6 +325,7 @@ Como administrador, quiero disponer de la siguiente información sobre los condu
 - Número de licencia
 - Habilitación
 - Fecha de caducidad de la licencia
+- Líneas a las que está asignado
 - Viajes que conduce
 
 ---
@@ -365,6 +366,7 @@ Como administrador, quiero disponer de la siguiente información sobre las líne
 - Activa
 - Paradas que la componen (al menos dos)
 - Administrador que la gestiona
+- Conductores asignados a ella
 - Viajes que se realizan en ella
 
 ---
@@ -447,9 +449,9 @@ Como controlador, quiero disponer de la siguiente información sobre las inciden
 - Descripción
 - Resuelta
 - Controlador que la reporta
-- Viaje al que afecta (si lo hay)
+- Viajes a los que afecta (al menos uno)
 - Estación en la que ocurre (si la hay)
-- Vehículo implicado (si lo hay)
+- Vehículos implicados (si los hay)
 
 ---
 ---
@@ -459,12 +461,13 @@ Como controlador, quiero disponer de la siguiente información sobre las inciden
 
 **RN.01- Habilitación del conductor**
 
-Como administrador quiero que un conductor solo pueda conducir viajes de líneas del mismo tipo que su habilitación, que tenga la licencia en vigor en la fecha del viaje y al menos 21 años, para garantizar la seguridad del servicio.
+Como administrador quiero que un conductor solo pueda conducir viajes de líneas a las que esté asignado y del mismo tipo que su habilitación, que tenga la licencia en vigor en la fecha del viaje y al menos 21 años, para garantizar la seguridad del servicio.
 
 Pruebas de aceptación:
 - Se intenta asignar un conductor habilitado para AUTOBUS a un viaje de una línea de TREN; el sistema rechaza la asignación.
 - Se intenta asignar un conductor cuya licencia caduca antes de la fecha del viaje; el sistema rechaza la asignación.
-- Se asigna un conductor con la habilitación correcta y la licencia en vigor; el sistema acepta la asignación.
+- Se intenta asignar un conductor a un viaje de una línea a la que no está asignado; el sistema rechaza la asignación.
+- Se asigna un conductor asignado a la línea, con la habilitación correcta y la licencia en vigor; el sistema acepta la asignación.
 
 ---
 
@@ -557,12 +560,12 @@ Pruebas de aceptación:
 
 **RN.10- Bloqueo de vehículos averiados**
 
-Como administrador quiero que, al reportar una incidencia de tipo AVERIA que implique a un vehículo, este pase a estado AVERIADO y no pueda asignarse a nuevos viajes hasta que la incidencia se resuelva.
+Como administrador quiero que, al reportar una incidencia de tipo AVERIA, los vehículos implicados pasen a estado AVERIADO y no puedan asignarse a nuevos viajes hasta que la incidencia se resuelva.
 
 Pruebas de aceptación:
-- Se reporta una avería de un vehículo; el sistema cambia su estado a AVERIADO.
+- Se reporta una avería que implica a un vehículo; el sistema cambia su estado a AVERIADO.
 - Se intenta asignar ese vehículo a un viaje; el sistema rechaza la asignación (según RN.02).
-- Se resuelve la incidencia; el vehículo vuelve a estado OPERATIVO.
+- Se resuelve la incidencia; los vehículos implicados vuelven a estado OPERATIVO.
 
 ---
 
@@ -627,12 +630,13 @@ Pruebas de aceptación:
 
 **RN.16- Gestión de las incidencias**
 
-Como controlador quiero que toda incidencia esté asociada al menos a un viaje o a una estación, y que una incidencia resuelta no pueda volver a marcarse como no resuelta.
+Como controlador quiero que toda incidencia afecte al menos a un viaje, que si ocurre en una estación esta sea una parada de la línea de alguno de los viajes a los que afecta, y que una incidencia resuelta no pueda volver a marcarse como no resuelta.
 
 Pruebas de aceptación:
-- Se intenta registrar una incidencia sin viaje ni estación; el sistema la rechaza.
+- Se intenta registrar una incidencia sin ningún viaje; el sistema la rechaza.
+- Se intenta registrar una incidencia en una estación que no es parada de la línea de ninguno de sus viajes; el sistema la rechaza.
+- Se registra una incidencia que afecta a un viaje y ocurre en una parada de su línea; el sistema la acepta.
 - Se intenta marcar como no resuelta una incidencia resuelta; el sistema lo rechaza.
-- Se registra una incidencia asociada a una estación; el sistema la acepta.
 
 
 ---
@@ -729,22 +733,22 @@ Como administrador quiero que el sistema registre cada cambio en viajes, billete
 
 ### 5.1. Diagramas de clases UML
 
-![](https://uml.planttext.com/plantuml/svg/hLVDSjis4BxpAL1TEjDfd3f7JTi9BN4QjOgiaLHVEZsioRKC1mHO0FIXIPwYJz9hhtwnBW3-W19ZipFrHHAmsFtssm-xy5jZGTkw5CbNzXvBP9K0BfFaQ_R32tzaibYd-spFjhlLPh7QfkjiF-LSBi0OzgkfGNF5FYQC5PBFsTvgBe_qIwhoLcEq01KAmGjrERBsfbrZltrtSN7vEstTONuF6yXvoL5QDMTBi4Zh5WNUAQaYBrW25z7lN4chmU3Jtt06g07ShNzEcamMmiL1ducFlSCZDrP7aUdW7Nayy4eT_FV-T5PM0g48HCYwHAtQfGY2zxkIHuscTsj014HBLTyAZ12vD9GW5zgxjRLsQH_Sny2gg7FRs8JGQvwZp7cS_JtSSi4jyQbaau86QIgbFGYFR07aYHTGzESznYvMMfHSEb8wJ0LM93meGudEE4LN2E4jSrNmetfE83clANQqK72DUG3ShPsLlo-12Tdzhz68fy1MwxtZE9K5IZHpjYBL757tGDPS8an4qGSObACYA5njbVwbx7H1joMt_96ASgKKAKls4RT05GaXbIPOFIZ6g6ArLMQ9fi1hpO_3tG_bOEDKWZTup_DQgF5ilW2-13AWKt1-gKjLe8XTv521brmCoeinBVwekU6X8CrLGIg2kr2P_sp1HN0vFE0uLk_pdTAm1seuZR8FlCHuRotmI4HkDJwIoeT69x5TfBW0HWtqzxhpEUgiszqXY7wd9mhaIHbVQtGzJRqFvHoHtHKN0krBwIzKMUaX631DXsrSHkL2gmgr1UVgVVTzl1MseetqEgIimTS3Nb6BANoVyPZvkGOSu07KNd7zOLe-QdX4BwAVcc-3xG9DhdbrShUf2TSexF0-JHgOxx9THgCodJGdsmdv_QTNhzeXCrni1qMII4Nr8mK9BZyGme-vSbiMlgNcP1vgQU5pWh9WpYv9kfaJNFVJudmdJ8YJzK4t_w_19n6rovPicR73BjtijzUxGpRbM3psPfSN5z_C686TNSwwSJ9dz74B3y1GiX-JTjcPU4j_fhkESsRg2ZLTGY3Zq9nRqpVUj6cVS-PIhfrg6VKoCcusPZs4s2iom-tJFmsAuMni0z39477EZkIOJZeGqzYxtcQxTB5w-clZIBnPfJzFUvc5BXY1RX4G2vPcLexCWJWpwvhzdEu6TSa_dLBeBJLcsxyw76lIlnjKnrhK36F_tebpxXzMH38PqkLyvaX4joTvrCvrgzdWjJId_gbSpsaGJUFx9jiSKaVrrMgzpWxJo6wxRinDyv8CUj8zZ17RbXDwHS6uHITEvMVq2qQ54vbKatDsJ_xbz6OMjUoX62BgDRg7W8CJiXuv4ohMvWxKw-dAmNEsaH1KNckDGGzVzjrhcLCRutdmdxob3kR-JVeN)
+![](https://uml.planttext.com/plantuml/svg/hLVDSjis4BxpAL1TEkDfd3f7JTe9BN4QjOgiaLHVEZsioRKC1mHO0FIXIPwYJz9hhtwnBW3-W19RipFrHHBmOVVRtG-xy3jZGTkw5CbNzW5BP9K0BfFaQ_RT2ty4MQpJVRPdszrgirXjqtMsdt8k5s0C-zdKeBbYdnB62iddR6yrbqVw9LLvfp5QW0g5u8Mw6bbxqwwnNxwzlBpwbRRkCN-03UIyv2YjchCbMAHrYmBlbLIH5Io1Y-XthgJLOF3vJpWZr13krhyaJIGBuVoWZyJxtk6H6wiZptJmdYmUUAKE_dj_EYihWL24HCYwHAtQfOY2jxkIHuscDsj014PBLTy9Z1YvC9GW4zgRjRLsOH_Snm1LrBbjCC7rckSeSnv7_m1tN71B-LIo2K63D9NIdeHdjW2on0ie-lEUO-ShBKekNL8wJWLM93meGudESegk4C8ZSrNme_etWUIy9j_HGi4rve5mjtPM_hu49aJtltgZF8LijTQx7AUoG8bcpbQacYFgdiYQIuI9B7e7Wt9KH8MhhT8_bPqkwBRabZzHKQwL8cN9tkCMg2B1fT94goV565MijieiqHHue_bnkFkn76oSIl0M7tXU2pKUpJ-GBu40T0hEBtMf2XInYHmgy9ABINanfiLlDJSy5AIvAaX5S1SgyvyjkOWkXqSSv-fjlbSQza0Dfr7sWPSOxwq57YcHMurFfF8XwCItynGNmAY1_bvtDaUDTRix1D7lz8a2ULB6rnfTJrCVGZb7P7VDXK3xKlWBLLPwI0PCqs4Rar6vqAf2RS6P-j1z7s-5hMWZlGvJrl3h2Q-enHI-ptZE_5m3Zl20Qg-u_Z0j7pKyeHVH3ystmNQ19jUyEhdRr8Hh57PudoODpFVPBgDHcKwQa-s4VFlvrQjso0mNsq6H959H_KX1WikFnF1JhjoMXM-eEPd7Mbhuag0icCCbIJTpWkb-MfplX0bniZxevl_L-QH4xR8bMsRii4it--tDxf1DEHQFlTdLvUN5Z17PsTMi6oTpHXzty0WC9Vi-QPSTn2FzcUuwpfcfAzHq2O70eJaxw8N3ll7Ofd_EcOkvTh9brCm8tMpCUWwnMMI6s-U_6Xh3uTYIePF1vPmToJ2TT2pweTsQZd1q7u_ILSaXfoNwPfljqiNg-O-Do_VjAlrnsYCkDCmel9O39SpIUClHapY3TNDXJjU86khlZYuzkyQmVQmklz8_CLIJtmRSLiEN8kgaS_QMxFjd65M4TkWg9mF4U6LyFKPnhhFD1YyhoZSf6ZfAqn9-csqEgSlrzMgzpWxJijrsw3WvpQipI4_tD4Qm8LbK6nBbEABJiVBp_0LGuVGerUIOtRy7o-cDBshlGpL4gTVe7WsEJeXwx8o_eMtiG7E1RYUCOqDr8o6elDOQWnv6y1S39NFgTpmFnfDtrEhS_rF9tm00)
 
 ![](https://uml.planttext.com/plantuml/svg/ZL91ReCm4Bpp2cvzHQKiU4CTOHiP6wczH5QWBHM1Y40lLHxHD_LZNUCeLTDABGSOhsR6ioDMnycDqxplefluze-7A2YjAFz3RVfv7vjvx8VuBOfZ0H_l886G0SsGlbAbTnYTeZEpFGncTFtnC8nJiqZ06fNOqaiqoczCfD2xTkX_uyKnbmQrK0poYyWBwg5gdjlTt8L4ga0DXbUACCgj0599BZXAuqTGeUR0F4nW0zTEhNi9AGkjCWqYCCadjRhqSCqbvFmXp5EGAUOUVzlNZUsZMrmob9GcznQbiOpxC7JOs8JdmOBBDGtvrqgYcOPwADnJM8TgtQ3n1UCQq_DUK1HReIf-NKJITbrphhcYcCiDjWmtWRG_el9-rzODlKBSK0u1ZKR3iY-aAMSOOWiqgBJALSPJpoenivepOBvs4boiiz6zDhMhh-nph1ORnQWKvXseuZ2ozzk0Jz6gwMl_ttu2)
 
 
-![](https://uml.planttext.com/plantuml/svg/VLTDSnD74BtxLymbLL0HnZ8n8Q6eGfH5eiH8BbdcaDjuTn03kpERcLqLoh_9CGSE53Uk-cDvtJEp7_8cLO3NkpFThrztlsvU-bgwkYcB4sDh9QGNqnCXRet8hCcRhBPEU5jOKJKgL_6bTcAdvGVb1LuLXyz6INeiHAbzQKMjAmiRVpPA-4QybtUwqBNCzE6hcP05KKXHw4oPJ4kX36njuKNn-tSgUo_P5dk0cRsebT7Av5P8U536Ud4-5VBmnVhJ4xmN1FoaXN-EEtDSL-yFdxC6o86nCS4Sdky0IhaZj8oLK74ix5GHBmIA7k1xTJrVppQBjwindqzmPQd9JSUQuTyx64oWeM3WNdgzDJ3hSH7_9ZgPCaM4oufSuqy1WAgix9ZR7qAevl2jL8u31TM5gc7fxUngSRcw6GHlKXPzKoad7MuZvanMo4qkyy1wYpT1F2KdXgm4levi8Rr49sAuvvjItT8CSyhKes5SmCCDrHX2t-4pmcvjmKFavdgz-cKzUpCZotiXJVoA2lEo07x2UIL59PtCgOA4TNeBKtiACgVK-reRooLW10YWJ6IKYoxpHuM7NwmZE3a_iRcsWgWI7MSC7tF-omx68dmQ4bKvbMaR4A6wzBlWC0PBuR_J7sJAUsbBOenx36coPUNapp0KhRo83zVM_LwAJ-B1n_9I-Loj4iuGxYCnV1_2U4WNflY8Orb3RXvEO3esPmzRLb3QL6W4rM9wCB_Pt5ukPilDN9oVVJSHlzs-MbmXD-89_RPOliQdnPMuEFlkOKnCDDeUL9y0f6lffnUXfGCxhO7m4HHCpyU8_H6sPq0fJQOAz6kgzOceBTMaRqRgif8U94inMzuIajEWTw6kNo-MEFK70MnBF5dtQWp2irOkQuU-pOU2AN4CkE2IGtEgievUQ8XVpWheayWWbqQH871xxhH77NjHaRr6G2rh1xBG9FREgRvWX73ed2eAEQg9FmMQdDfg3pFC4q7YX9U7lmF35sXLqzI1RwTmq7DFRaco9Ex87cmIBXN4SptVh6StgqcA3kqNq0n88QZC1dqWvsD0fsVCPjzHwsRsThvUpDYEBYiC42daK6A9TN3OK-rmvtBr76Ob4O3Kx1GoEH43iTir2kzXxtzbVZhbKlQzT7NeRZUhLxStlTmdhG-AT3GhXGJHTuTlVi8gtDdPhEVBO6HuldPHopoQOpDVlrbTpgxOK7c7ZD7TqTHFupoyN2uuPbLANGHjCxQaKg8HuHjq9zMM4OTlHcTaYxkMCoYzEdoHSPQainXBXXO2Q7i9c1e_dw5LdCng1PxZ_JJFK-sbSPnqfPj9n9JrkAjjr6HOQcGn6XGDt2k4dHs-vjWUcA7O8ifFUlcP90udNRRfERJFlXK7IeCQZ58CtKAXXYP7xzlDXOMgbBLZg_8UUK35IMuybybTMn3TdUSeMS-fnH5Z4-UzYJmey6CeacObXw7QuKATzx5aCANSMnT5ucoKnhX0f277rTKhL-huE1XX9iG6PwW9hxAcrZjBBAc_92rdi31DCzZfaXGZpk9GAMUjkkpn38WvJINHJTPzBEMTB1XsXe2KILi4OpoDwX3oYtsognzmvdYSypg59nytIbe_KXXqVycQ5ZkqSdRhP2dRXPRknARJ1WMeT_9UAQDYjYnoJa6bQpbOifG_BcCgxhYXZAI0bf_7RFfNw-HrClb2jEzk-7AtceZl4vF3UK--0kC4-74Ky3UHz9x1jO8KFXBtdCOuEt93N3meshM7QgBRiKOsfpXE-LRIYDverCWponkUmkS1hjDGaQYempy30CVBwt-qGi3KXZ1A-TEn6OFm993GR6vt4jcbrOem07kMxnb1qMAC87ajrXrF6q4ouJ9Q889UudiwsmFu4a_q_x1_0G00)
+![](https://uml.planttext.com/plantuml/svg/XLV1Sjis4BtxAt39J39L7CkftRIPp4GPAwrIH_98SWwzmIGY8o415Y0rKVycnnvooEIMgtwiRnS0ITbiEvDnQ1BOVVjsz-twfQ-bgvkoE3AsLa9wCJuIujg8p9gyoMhhXBU55LMZSXLVQYUsMdvGNk1LiVzY5Av9KU3dduqIojVxpx2aDqRc5jPsE5U8KllIYbfNba_vHjpA6rteMcPw_ysCo3XiY49docHQ2cNWPWC0Yj-_LzcjP4lidEtMocXbSYiax2jZlJWT2xd_Qltn4TuBYkceZUmKTwQuhcxtNx86GG5-Ou8vFDy0b793M0aLXybE5L56eEW1lXTNq-LaFNkt6FBv55VccjnqX1h-lOF1t1eA1kuJRnuNyJCnpPGfoeMio3N-5G2eoieEkVqnX6hstqlbE51GNQWQbjvDBcSNYzL1y2Obs3ULSjBXDcBEP8NSv38FhBTu4yHZScB8Ik3hZYsab-X43FTyKwfRcc5EcNemZ3DuM57v8VGjFYFirXOyH6wkbejVbvEt4xAy4zB4hwWmBmlW9voNKbJIoPmgI5YdDp2reo1pIhsljR5S0aQ00Cf4HhdeCd-dyF2BTGGdvoSsrrOGLQ8BhL3mWUXWACBpaAZAgKpRW0ZLfTy7Xp5O2l-z_Y1JtajR4cFSVaYJBIidVu6XQEL5VBYoxlTIV18FFvONokTgaN26S1-Bm_SXZ4TqOOoFE9OrvERH2APZS_QmPGMbJOL6K2scXzFL-lfYDfclf-BqvC58lBb-DRj4RiHJ-cqsVurFiqjnTlBWKKnCDDeUL9y0f6lfyxFGqe6Tra3u20h6fqF4_WJR4w2K9bC5-ZNL-aZKbchIDmDrMKaFagMOpAy9oN6Gmb3NhsTpdFg30BObdgnxDGJXMQkajKFVveTQAd4CkE2IGtEgievUQ8XVpWheayWWbqQH871xRhL77NjHaRr6G2rh1xBG9FR6gRvWX73ed2gWpaCOVmuqERNH7cQO9uB42I_tdmF3PsXLqzI1RwTmq7DFRaYo9Ex87cmIBXN4SpbTBoUhnIX5X_OBQ0v88QZC1dqWvqD0noVCPjzHwsRoRhgSJM3Qg9ukXxT85tgOX3JfL-16bnKcZNmEgvBYHsQs2eaSYMsZy4Xby9_AFXvpzVfUXZf0r-l5g-jLBzr9teC87KnEgWLmUxF_xaSil9sTzN8w3qOEpzSkofT7FwodoxUBYyab6ofl41_T7SpsE8x0Y_biH6IhKkeYo9cn9LKFJGNVe26fd8pOVpSw8rlSg9mqwTN-gupZ8vt593Aq7a3EIy3K-FyPkiF9h5RWDjvF8poLMvh0IKgwCKHCMO-xsaOPXgL65eD1qOozHDZP_bkEXO4PYbsX_AYNdr7YSDIhXb7gc5sh1vG6TJ0zCMSBXQ8QtNdVBYkiJQMi7LkLzyW3AavouxbCRjg2wEuyvpAbrEA8iOdptX0-M1lkGf4q7ZaCrSuJQhQF9OCfvSwwg0idWpJ6dI7DDQwkNhbIayTP23CXDZX3JNYLDRNUMc99_ILf7uE5SHgxJfSa4d7yXaevQGLbXsT0p6aGYMwOxc8fRsN1i3C4f4nQ71ZZSHI4a5-ia5tzW3F74vmtA3pvk4JInf72eFjpbh7OePMp6oTBsQwtT2SsdJOeGBsLzqeP5RDXNNCAmbpBWxrA-RjbJCKTbvA15D2-yuHD_sQTl4ecNuZstOelTzk8-24nUJZYoLTWd00_YPhzDfBUCxXKaB_7ufxJ66T7ReYBPqExwL1DT6lLmB8K9oZVIXhHcuOQUMPvmrFuV83hE5GaAch_zm60k_lglxH2mDI6C4Zv-Vsn8W42hBSBYEmI-X10uVnMxj8s4N_hhlDMizB2PerpF8-QVf46FVfV2iCGbSMcCK5ekZy5mZZZeSb0Z-z7W8x148ERbgWjZpT16kKoMbY2MEDxEjjZvoMUw4_2ety0)
 
 
 ---
 
 ### 5.2. Escenarios de prueba
 #### 5.2.1 Retraso en la línea Sevilla - Dos Hermanas
-![](https://uml.planttext.com/plantuml/svg/ZLVDRkCs4BxxARZfeK01svGi9tQ0BQAr1Qnt_GVRyNN1I4p2L19LIWhG57s47leOFUoXwArNlrXdIDaHPHj9JixCSFZDnvcFr4rUC5MKITpwK3poX9CiPY9jjNua7z_uWv35fo_1Ph4cus1AHlvwSKrMmMO5FqWm9rEVJ7T_pWEVh8FjP0h_jiaOWZy7gva_zzVlsQ8bxvvuM92Ba3hacenuMYWMNn2M4xJytY8ab95uaEGZkHXHvm8CgKpk5DS64qxM_5d4CKDdACg8HUYi6IEXU1WAcQBTV-wGY9ElBCrXbv4eVYEEYr45Z_czJFLMmxv7ANKSsF2FLv0iBMGg90ALiBECMIIL1hlt8E0e5PYYHnstv_KlfpPctqIYaMKyZaKa7RIlIl5IDxfed36r-vwY-Pw7ZspEGf48A1enKhVhE5rdU3LeOBzq7DTrUxqUhkC94p5QAuGT1VlS06jfhig2TNYkMSDoMCvt_p3DQw7Y7rpgNh9NxBTvoPJG6p1LOKtBX2iP95dCWGbq1RDbcphqW7YIFYYUeylfTm6n2wI0BsTnbSnrAErGhA1K6lxCt_q5tLEdFIv3mO1qFqf4Ad90kgVTU6gakuEhoxxNSx_Qf4_BSFUT7NCk4VyHwrl-m4vpxhXTsWFE1xJ9UTzpDEqMvnfUH-bTtk8SYdFI3qZwISvZTS1wXdKp70tMgTEbGsIzRxC-g5YFU0Rgm9Aglejbp59nBq8eUlTlQZK_wCOByrK2j5-J05G51qgVGirZ3spG7DWbHkBqwUZtpUko170S5iLanC97gPGaULSFHI4otCU_tIm-tQuFrFXfn5EUW-UoNa0ayyySzasFAwYxcYMuTWbZcPDzh5r0qtDATG0QYtKp4e_MIfZCDw2QYx4_FL65Pms35igfI3ap8t0aazCcwnMpACyDY4S4PW1PoALKNnFidew3JSB2GZnZanQgv5PB89GbWtaqM383HIf0ZjC2ls5YoqBcOvv7VA74WtPWqb-IXWtwiPxQRQHshTJkkTJkgTnEtquEzPVGJbh6ep8iAZMfp7Kv6OA0Nms6CvlGcGuyafE5AYhbiEHa3AVzSbfFNDgbbwWd_QQUQ07tFC_I4mEm8_K-RueurFOJwaboKb0IUK1xHb3SKp9E1rtG512KWIKeph1l1CNacegGfoZDs8wJKTlphdHFFh8x4GipU5RVwLr630v3m3JLblT0mFgmdpki7-1TcUinsF974PQnrCTdZFOiGFQs6OUZLazOeN2n1ebNTNiwcsDa8a5hzEg94YzC4Q4bEMGPq-Z0q-_lCVlHhwN8HLKGogs7QB4_EIYCfdEn35R-Ph9Tr4juVi871jOWs1FN1LGckuBjbpQjQ_jdgTYQGNCXReVY6m0F6Gxccj9wq3I6uutOKi7q0vAZQ3qf1up1_DleThMs86RiBjQFdHZxrM0qjjg8N5qD1iCXfPk6qcFSqOHy4SdkxvGVFtH63AvrUURIzSpBWNhD8HaEySvjF7GqmiwJW3kDlzo4S5zmUNf2DCOE9Zuv8LcLuu1gnH_mzI4DbVfUTVNWmefxp1YiDxVZYGzQRZKhfTLHVm8PvXMHUskZNzl6R1ttI2QPmlmm2Vi3T0RNFQtD-UlR17kN5pAIIwQp-Slbjza2dkPdCExb7XTtx7RO-jF9kD4CkJHodqlxzjSEBADxG7oswUmMNN4M7uTW7ImrEj_3j8hZgScPqNkj_WrWxZbWxdk1kMy3ysWDc7CQc7NDY3Gqvpu1COkqecbWbHsHYQZATTZwzBQLUbLVNs1uKEoP6p6Q1jj0F-NoK8bi_-1O6Mpuw73f_guaWBt-1Y2PLAHC2IjO7ahqWXpwRJqF8FXmsMYgxbcSwul_NH-Dgs3gZoQBUR06LTciWlrNvBk-1_SVKkqsCP-4KCKTUsA8xUSMci1ZFKNpCkCA3fMz-ksNNZt0V310Y7b6FK330r_QKwL6SmW3L-8iQ7vUVUu9NtO24IUvA7R_LQ1XsJ4cEwHI_WCk05o0z8ISCCkxl_SKz2TSJJ2g86bMnE5f4-gd3UXhXNElDmYsqlLGwygfYCFb15y7hB4OpTAyh6m7iXCXeQ3EKBMMXNekPUIJwS74lZH1xdk2ZaasrExNs-mUV7hPwrSxIsNnMkzXyRc0Qawj2CN11p7iAEPG0eDPXlPWbjS6ACCIhYM3itN3uQIIkFK_)
+![](https://uml.planttext.com/plantuml/svg/ZLZDRkCs4BxxARZfeK01svHi9tQ0BQAr1QntvH_OJguBHc8SffBeKbA0fkWZzD37w64FHM-z-iKwGygAADj8SafcXiDlFivyf7AJvKpbHHAtFkIFFE5a5pEHjbe_aezl_438ujCNVxDOauaVaB6tNboJbRzPmI_4dvF08y7-pxdlaRL_DmtWppQPGF1dVpNpvjxwFLkqvFqJ3tDo4LA7N9CnJtF5uWl2CeAMtrk4X38IMqa-aeinTIx0aChaNd5jCE5apPz573DqXgA8M8JEcZ4IYeUXa2dQlUSEYJZvoj8CTXcB_3VYk1YLyvW_o5HlDHhqAQME0nl-yGgIfRbCXKIW4dQMCOkaqc0F7WGSfG9JzAZZzlg3oy36x9b8DB8TZsCHIGVjgqAyr8qk6cTCxR-dQ7xWuIERir0a0ef6ZDJjEaxN6LqD6zWl7STrtLwlX-jumaICrX9XHy4-Dy1QcgaYPnsUQTQm79Rn_JzCyvgh-0UNkfVi5VjjLZ0bz0PCbLZJ8k5A-iakvi04klpPiaqTMY6Ufbl5CtGvWouWTe4Ky6KiBfEv3gKTYXKKIiEVUVk_e7lgjCT5A1YGxaM9I4K6I0-q6q-DT7TuTJdezzolDkb14Uw_isFE9U8_OlsERzbfpXstItl0-P0sEH_q7KsxnRc6rr5wbxSuX-ASz0EIVfBpM5LOpx1kXgF1EdMwT8Ii3spMXoNh4T-1Eh2ahEzY6RDKF8WGYjx_crhD3xhnmZoL0EtNn0TLmO7Ifr3ps0FhDmTsYP4uVJhwVVEwB00SXqKn6RFmKIebITRLGv6B7UxZtMuMdsxN5JLU6l6KP-2vh1SGoUmpXttJumhghcO9hbt2H6Ra46iNqFISKXs0ncBTZAHFQoLCvnjGpSN42qvKqRU6GGjb85BEp0WSoMJGPBra5kMv0V68m1r05d8frTS4kwVZO9EmC1VFsAIvAhZL4WXboM0U3PQTWI8L8CTfWTzXOejSPXEUHNoXn5OxCEalISC6_LXFxJPIkrPgzrngzrHkPs0dX_eBQ2Sjur4HvgMQbEQwd8n0mA-6evbDw4m77id9GkMbSbXoCe7JVZcj9oxjqalKaq5JJxI0z_jzIqyCm8xK-xmfub3RJwWdoKb1IMI5zeoWkATad0wxe2aWA4DBK9pHm0YAoHM8aASepTYEqt6xtx_IFVd8xaKipE1PVQTt6JCu307JL5lU0m4Rm7xkg7w0zqMcn-2EFugmYAK-FcEqPm6ojyqu7BLwmdA5YpL8lAhRmMoEaOa4hT6hfqgyC4M4bkIGxPX61vx1u83PYtujH2RAWb1k-uWM-vE3mcWw5qj_vMscTujw2SzF-C306WHxuhg0qcHNSFUbJUlQ_bagjcRGN8ZReVW6m4E6Wxccj1uKn72y4Ligc7v0SXIj9wN2wC-_ZMzNQmlYZjt7-h4JOxyQZCPM6v6hg-5mDA9qqr1wZ3kQa2yYsV-TykE7pfZ1jIxFNBfzytAW_UQGZ4PuvpOUEXfXvqd0dSPVRaAuBxWyFI4QOmSJdvoGNPcZGhNYMtnzI4EblbTTFRYmuW4p-klDxMJgWPPRpKffUTIVG8PvIUJ1skZNjZ5RnpsMoKvXVfY4mm4wm-kUrkRizMs2lSjp6SabqzcyvVBRR05FypCO3tAFYpjsEznvmNJIQ8PC6hdFf7txQmUMqQqGdsqwkqLNdCN78LW7IutEzp2judXgScRqNgj_0vXx3fZxNc3ksy3wj0RCEGtCkcP46ffpduAOHLhHDB3IZiX4LEQgjZwzRQbUvTSN6BQAFNCZHe5_v-kdN1OgiJiyE5O66puwN7guAmbWhxy1o4ugKgI4vImB9Nf13hssdWSGVBXiD5KFBCxqnV-kZyQL7tZZwMBkhq5LDYl_y1Nvhk_1muTKkqtC9o5KSS-U66BxkOKcy5XFqQpOSGM7obxzzakl7c0-6234FAEsqF30b_QKgT4Smi0LE0kQdrUVUyAtEu68aqpa-_zAqB3i69CTKYf_XGi0vo0z8IVCyXxkFGNz2LSJZ2f8cXLHFMr2_RG1VIrnbevg2n2EROePS8U3664bfUY7MdIgvRM8wkQ2JuVcOZHBy-oo7KXTX6o3T0CbMZFgkPJHLgQd5flM1Bdl2Je-0SFxORrDVUNJoru_wLagyzTwgyNd0ieXjY8K1n_4iAEOgWG6Wmwzmool3L261TnP1cVhXiCnmZzlMly3)
 
 #### 5.2.2 Avería de un tren en Dos Hermanas
-![](https://uml.planttext.com/plantuml/svg/dLZDSjis4BxhAH3tq9Caa1BruvbqJCjA8aUMDVBFJ8ym2TjmGK85IS_KdJv23vq-GHyWXqvklUh5kWkG4a79ZQUv9De55zz-m7wxo4cMCvqNYMozonzvmibQCf6sMj-Jzz_u0qikJy-drvTNv6mw9vFmwlAOXBVJrURt42paPa6kLzC5-H5SYybq7avccpyNPktjB3oVlcMBbhfxub5EZYBgaMCouMckcJmYB2De-RL5IAHYyQ38Ut8qeTuH65ALt6bk37OvkUBFGag6paWKCOlHMJF6GlCe4Yf5U_ZS8J4ddrcQmIuJaVz2F1zNvLpoUvMQhSP1drBgUR3XRpkGBCrLAXG2LR2paYnMse2jF0WuJWM6w57Fx_M3mTp57DgLQ6HhBgM8bOVsLI5UwaOVZHTCRxwaQBxdqIDRi4Wa0f96ZDJlUbxN6mz73Um3p_DzlzVhuNSyOKAYjKJOqR3F2R2MPhh8MOTdXZLCXsLyypSplEPQVkTJVy1ss6-oWcbXDc2wn9eM2TTgcgmb1oRGDRrOjgb7juXdwOFc6Rgye0k8VI05V1cJPJ3VexH3COD26_WNuUQFS17MQPT591YG7iQ9I4K6I2lQhQT6kZyQ3e9-p__iaZuleiqNji-vGlnxhD_o1tQOSy_lqXvmFg9DpeE-PsXtE3VmEjhiyYtE8JalVOUa7-HSwYtMLrYtnT5WdNfTEaRM0vVrKSbwpDUW3YmfypjQIfQAUn51qfklgNFvCxX1xBm0EO6ZcC9VM53c56eUjs2djE-UGrcJv0g_8EQJ_rsqMTSKHYxMk1SgqPQRC8rvoZDpOFKKOfLzuZfXASHev51tDPFmtIJEL4QgjIxwfkTG2e2DINCTIP_M4fWjhgUhYykpS7uWZNuzYuZ5ugM9tngRo0SDlTpy5TlAtM7UsHoqS15U6EAjZknDT0TEsL8VKCv5ofajLlZj0fmtgQqsQvCTB7V7DM0KQgdqvmIlTuUY-h4e5yzOHRakU1t2kWy8bWm4mqA0tuX0QG2CjmF-3P9Iv2exurdCBxLuC0uiZP-IXWqAfXuwQ8GEdD3-Qw5D9JPZU_r6y44Z-C09tdirE3s4tFC3DxnMKTN5uYBAIp6rrde7yuB1S3IcI_UGLWfkxtu3Mx1dfW-ewKSXNsbW0MgJDnxlYMclr-_tWo1mnDJ0wwHsbs-fwRNcLaprGJNLwGxiAtBg7v9JQBYW_o2dOrTEQM3brCQQYuYds9ZmYiycxM3acqf_P7T22bkqknjjjfWmE0W19LdxjWURUR1Pppcx73AZFJYyM_ueea8gStQbrIqltA1DU_j5bAYOIpjIXHz0JP-5bM6sPWO4Rcvkai4MnZyN8XCbQkpZWue23X9aECEnS1QUNTQHFZ_123L4f88zSGEpDBamRy_RQDtI_KbfTiNW_Z3RSJqamH_0vJxUWS95SmcDEcPB3Qg1pSTTxHttQHrYEQIw62EceVTXAKYybhpKKcEiZnL3l991i6hegLcuLmdppTSrtn_cbbhmN1skXHxjqY7KGX3i3HR1U3mQ3OTEBLY47QbWdvD8QStLAvESMOXn3zP1P29i8Qtu0uvNzafteJw1oJu2WlNt6E_yvdJMfF2EqlASJq6xUSbXPNMF-hHjpSvPJrIorXYTZdQdvzkpPbd5K1-PIO30M2sPYNOThk1r4Xx4LpKAi0qxrBa7uUAccSAQPSfsYamvNTKwC8Vk5kuhrwrvELUSoVqbs75OQbKSErTNSpmkTM7LtFIa6Z2HHjHqqHbeGco4mU0gxGXCn6MtsUwyjwiPkKi5i8KAlnyqU-QsrZ-km6g6mIpIObsD01-O1940g5m24Mc--GhVt2jO9etU44QWLPidM6n6XURu0w9PS6cOkcSoCvtvJS_EbNbCNYwcLsIw0Csgtg5lUb5MJx5sczX79U2xOq-8bFpGGXDud64sAzPSmvcodT-T50yig8Qmkik-Hi1f9vy7k790fV600Unc78dWkXTu6ybQwPel-0_Vu80FWkqbmaacyiq_PQuGSZ-LnfA1auphBDLwcn1aciEW5t727E-s9Mcuy-85omnao5bIJHoHcJX04SiaAfam84efZemU75goxIZmQ66kor2hxCJZEf2x68y211KIDXLTZwMjw35Jx7YDQuiSTYrXbMltVm4iLVaERbcQpWhDmPTZbJJNR54mA5_OXJbUz-XKL83GMnYxDLlo1Kmmy70p8Led77XEPEjV)
+![](https://uml.planttext.com/plantuml/svg/dLZDRkCs4BxxARZfeQVOb6pv9y0MKHplRhAE4pW_G8yJYN6Oog9BIG6Qee_GGz4dw0FieTXRhtwnpf2IBSfED-XUifcXPhxvE7_CSPQ3pejbqdgNFugbOAi4PDfgVS_UV-CV7hayEP_SN5wpqycKZSFhooCMtatcwzz3bB3R6RkPJsRiHrJDnfDfE3vR_papP-_EmlF9MroqrFsJY79s476F7R6nI7CDoG63Z97arnPZaOhbGh7tx63ClGCKf6fvhuKHsEFiMZpB905IHhA88IPbJHXBBQ98gfJauNERnO9zXZH3BsEP_y8ydqxb8X4FAZMkHa6FS-vvwF2tBKX8SvLAHK0LUbO9n4eRi9M60CUf91DTxldTNj2VkfX3UvA4i1998cFbaNnUo9Uwq2VX1UZrbvJ43o9wX1b4SYanQCB8_OxdTRpHODZ0tlSyt_UxtIvz9vOW4vAM2DiQ_HmZQsccYnpQ8ZEiKJYGYVNVO7ZDTVATp_q-RB7VPWLeQHo0Bh6cnL9eDLck4e5Ca6foSNN8FRv1V9OkjCX8vGKTHEmZAQZB82cD-HxdRKuH5Dh0lmZNVuIpi4vxKaGIaFGmNifKPeYqejrgQgJxmq4_w7Nzpoxfqo9QVu5TpXNXts7zJYnWF-UUt-5Tv7p8cvm7FS_Gxd1kuBMryV8jpZ4uBtr7fE_bFD4RhA-mRekZmJhtEdn4h0SkwyEIzLYii3l0ieplu2g1L3x828DUVqsTvCymW-2ym7Q2Lp717rHGvXPg6hTW9xpdtaDPa-oQlc3ca_zTj5d754OkL-IBEj66cp2DHIeoSs7r46ALVH9w2IdQQCHGLpM3yDqWJbN6ghCk-gPcNmY83HAJZgp7Qm6SpMucyulBqt2w9unUFOe8OldIn6-5JUJzHhzS_nNRojrYtieSj9W8Bq1ugojx4zs1KxRSHvHJcGgmnOg_km2dJMehPuTi2ylrk4ACKbqf_Nb9wTtcrFqWokKpLL6k2r67iEeXWYl0Xc4XuE-4G6a4JDc1_yUMKkGgEnLPB2wrN1W5bSPFouOC2wPkEcYO3XpJ_ckcJIKsRNkzXl5-mtZVCTvzrJZVXzpp0zUyLb4rnU8YoijcQgNr2UO5_S5mnA_SIvehpDxT0JQ3Pz1xkkb7cRmom0BgJTvejDDCkzrUhnS4WTDC3RnsQhrygvlUQ66RgTxRJNMw1VjAE_NtjLCSkDZ_iPsEt7RA0zjEhQsfZ4HAWubI_6ny60nzK-cFS2yJQOjscz76nHZm8YIMPEtRBZhpq5dNkRiS8-DTlBmxyIYZ8b7cxagfMrxau91tTujegMAHs9Kg_83Tz5dQDWmhC238kSaaWosCVova9alKDCVx5GK2Mv3XZDR2i_3qiexq-GbNg04XbV0a3CnIvCAyEpyawORkJqh3DM3-W9su7f7Wzp6vZxQWwD0qmK4TmvN6ha73nptj7VLu7MAvfBeO8z0u-wWK4afBKVPI8wol5GDAoI2OD_gfERXJ2TFrrvNONUQkj1IvsbyBNTxX0wo58DXPB8BHQ3WS39nQi0ZRYK8_nv7IMgXNDZbpaEpkhOF8MDX0cei5hLSsfJjOdyXaZm3X-GUoTtvxSjQay9xpyfvFi7UBaiDAwbxroQ4LEtSzLikL9kjykBqztzurP1L3FM9cYGJ6wWgCjPjmZg-JS2--Qb2WRD3cJXw4izjc22l8b9qKcNAcgbLG39qDt5VIhPcSSm79xX6QE93QBawJgwC5NPUwiDtSpAGQC9b6t4pHC-m9iMaC1bSf9s0oBgVDnlEELxDobnt05Yh-lj3mB6ojVvoZr2o3MQJbgbe1Fa22JGAXYWI9IFFrL_pcGU6nnFGR1Wn7jNc2nMPLQAu_s3GBaHYc7Y39p6H-qxDpRXwJbxF9DPlCi6TLxz0tlIYhfzZX8REFIiHt3q-4bFtG8X5gd6KsArP2uvt2LkzkYdiEL4jONMLV8wYqcyy2KmwfD1eKeDoi8n6cUq7Po5PArtJ1V-ZwUtHeR2SGmJAPh_yfOqMJkw4qZlITO5nbsQqt0M6aEIvwaM3WQ3SZIMFEonSgCsn3pf5guuZCne4TiGp2oZSUiDmNANrF3geMOW2MRJeolMBpUUt8PjhWWwRnjQ5TsMt8LH2lCLqJDbiamrHxtPQs3H5C8w0KhnrocBTaLghjtmaWLVaMRbcspWajK9TJ1JNFR500bZPw0KVhNgkA2Xm25iRspEPY96ut-AWp9bh70ky0_nxK-XS0)
 
 ---
 ---
@@ -760,10 +764,10 @@ Como administrador quiero que el sistema registre cada cambio en viajes, billete
 | **RI.01 - Información sobre usuarios y roles** | **X** | | X | | | X | | | X | | | | | | |
 | **RI.02 - Información sobre clientes** | X | **X** | | | | | | | | | | | | X | |
 | **RI.03 - Información sobre controladores** | | | | **X** | | | X | | | | | | X | | X |
-| **RI.04 - Información sobre conductores** | | | | | **X** | | | | | | | X | | | |
+| **RI.04 - Información sobre conductores** | | | | | **X** | | | | X | | | X | | | |
 | **RI.05 - Información sobre centrales** | | | | X | | | **X** | X | | | | | | | |
 | **RI.06 - Información sobre estaciones** | | | | | | | X | **X** | | X | | | X | | X |
-| **RI.07 - Información sobre líneas** | | | | | | X | | | **X** | X | | X | | | |
+| **RI.07 - Información sobre líneas** | | | | | X | X | | | **X** | X | | X | | | |
 | **RI.08 - Información sobre paradas** | | | | | | | | X | X | **X** | | | | X | |
 | **RI.09 - Información sobre vehículos** | | | | | | | | | | | **X** | X | | | X |
 | **RI.10 - Información sobre viajes** | | | | | X | | | | X | | X | **X** | X | X | X |
@@ -797,49 +801,49 @@ Como administrador quiero que el sistema registre cada cambio en viajes, billete
 | **RF.09 - Vehículos con más averías** | | | | | | | | | | | X | | | | X |
 | **RF.10 - Conductores con licencia próxima a caducar** | X | | X | | X | | | | | | | X | | | |
 
-# Matriz de Trazabilidad - Relaciones y Restricciones
+# Matriz de Trazabilidad - Asociaciones y Restricciones
 
-| Requisito | Controlador → Central | Central → Estacion | Linea → Parada | Parada → Estacion | Administrador → Linea | Viaje → Linea | Viaje → Vehiculo | Viaje → Conductor | PasoEstacion → Viaje | PasoEstacion → Estacion | PasoEstacion → Controlador | Billete → Cliente | Billete → Viaje | Billete → Parada (O) | Billete → Parada (D) | Incidencia → Controlador | Incidencia → Viaje | Incidencia → Estacion | Incidencia → Vehiculo | Card_Linea_Parada | Card_Central_Estacion | Card_Central_Controlador | Card_Paso_Controlador | Card_Incidencia_Viaje_Estacion | Herencia_Usuario | Herencia_Empleado |
-|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **RI.01** | | | | | X | | | | | | | | | | | | | | | | | | | | X | X |
-| **RI.02** | | | | | | | | | | | | X | | | | | | | | | | | | | X | |
-| **RI.03** | X | | | | | | | | | | X | | | | | X | | | | | | X | | | | X |
-| **RI.04** | | | | | | | | X | | | | | | | | | | | | | | | | | | X |
-| **RI.05** | X | X | | | | | | | | | | | | | | | | | | | X | X | | | | |
-| **RI.06** | | X | | X | | | | | | X | | | | | | | | X | | | X | | | | | |
-| **RI.07** | | | X | | X | X | | | | | | | | | | | | | | X | | | | | | |
-| **RI.08** | | | X | X | | | | | | | | | | X | X | | | | | X | | | | | | |
-| **RI.09** | | | | | | | X | | | | | | | | | | | | X | | | | | | | |
-| **RI.10** | | | | | | X | X | X | X | | | | X | | | | X | | | | | | | | | |
-| **RI.11** | | | | | | | | | X | X | X | | | | | | | | | | | | X | | | |
-| **RI.12** | | | | | | | | | | | | X | X | X | X | | | | | | | | | | | |
-| **RI.13** | | | | | | | | | | | | | | | | X | X | X | X | | | | | X | | |
-| **RN.01** | | | | | | X | | X | | | | | | | | | | | | | | | | | X | |
-| **RN.02** | | | | | | X | X | | | | | | | | | | | | | | | | | | | |
-| **RN.03** | | | | | | | X | X | | | | | | | | | | | | | | | | | | |
-| **RN.04** | | | | | | | X | | | | | | X | | | | | | | | | | | | | |
-| **RN.05** | | | X | | | X | | | | | | | X | X | X | | | | | | | | | | | |
-| **RN.06** | | | | | | | | | | | | X | | X | X | | | | | | | | | | X | |
-| **RN.07** | | | | | | | | | | | | | X | | | | | | | | | | | | | |
-| **RN.08** | X | X | | | | | | | | X | X | | | | | X | | X | | | X | X | | | | |
-| **RN.09** | | | | | | | | | X | X | X | | | | | X | X | X | | | | | | | | |
-| **RN.10** | | | | | | | X | | | | | | | | | | | | X | | | | | | | |
-| **RN.11** | | | X | X | | | | | | | | | | | | | | | | | | | | | | |
-| **RN.12** | | | | | | | | | | | | | | | | | | | | | | | | | X | |
-| **RN.13** | | | | | | | | | | | | | | | | | | | | | | | | | | X |
-| **RN.14** | | | X | X | | X | | | | | | | | | | | | | | X | | | | | | |
-| **RN.15** | | | X | | | X | | | X | X | X | | | | | | | | | | | | X | | | |
-| **RN.16** | | | | | | | | | | | | | | | | | X | X | | | | | | X | | |
-| **RF.01** | | | X | X | | X | X | | | | | | X | | | | | | | X | | | | | | |
-| **RF.02** | | | | | | X | | | | | | X | X | X | X | | | | | | | | | | | |
-| **RF.03** | | | | | | X | X | X | | | | | | | | | | | | | | | | | | |
-| **RF.04** | X | X | | | | X | | | X | X | | | | | | | | | | | X | X | X | | | |
-| **RF.05** | X | X | | | | | | | X | X | | | | | | X | X | X | X | | | X | | X | | |
-| **RF.06** | | | | | | X | X | | | | | | X | | | | | | | | | | | | | |
-| **RF.07** | | | | | | X | | | X | | | | | | | | | | | | | | | | | |
-| **RF.08** | | | | | | X | | | | | | | X | | | | | | | | | | | | | |
-| **RF.09** | | | | | | | | | | | | | | | | | | | X | | | | | | | |
-| **RF.10** | | | | | | | | X | | | | | | | | | | | | | | | | | X | X |
+| Requisito | Controlador → Central | Central → Estacion | Linea ◆ Parada | Parada → Estacion | Administrador → Linea | Conductor → Linea | Viaje → Linea | Viaje → Vehiculo | Viaje → Conductor | Viaje ◆ PasoEstacion | PasoEstacion → Estacion | PasoEstacion → Controlador | Billete → Cliente | Billete → Viaje | Billete → Parada (O) | Billete → Parada (D) | Incidencia → Controlador | Incidencia → Viaje | Incidencia → Estacion | Incidencia → Vehiculo | Card_Linea_Parada | Card_Central_Estacion | Card_Central_Controlador | Card_Paso_Controlador | Card_Incidencia_Viaje | Herencia_Usuario | Herencia_Empleado |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **RI.01** | | | | | X | | | | | | | | | | | | | | | | | | | | | X | X |
+| **RI.02** | | | | | | | | | | | | | X | | | | | | | | | | | | | X | |
+| **RI.03** | X | | | | | | | | | | | X | | | | | X | | | | | | X | | | | X |
+| **RI.04** | | | | | | X | | | X | | | | | | | | | | | | | | | | | | X |
+| **RI.05** | X | X | | | | | | | | | | | | | | | | | | | | X | X | | | | |
+| **RI.06** | | X | | X | | | | | | | X | | | | | | | | X | | | X | | | | | |
+| **RI.07** | | | X | | X | X | X | | | | | | | | | | | | | | X | | | | | | |
+| **RI.08** | | | X | X | | | | | | | | | | | X | X | | | | | X | | | | | | |
+| **RI.09** | | | | | | | | X | | | | | | | | | | | | X | | | | | | | |
+| **RI.10** | | | | | | | X | X | X | X | | | | X | | | | X | | | | | | | | | |
+| **RI.11** | | | | | | | | | | X | X | X | | | | | | | | | | | | X | | | |
+| **RI.12** | | | | | | | | | | | | | X | X | X | X | | | | | | | | | | | |
+| **RI.13** | | | | | | | | | | | | | | | | | X | X | X | X | | | | | X | | |
+| **RN.01** | | | | | | X | X | | X | | | | | | | | | | | | | | | | | X | |
+| **RN.02** | | | | | | | X | X | | | | | | | | | | | | | | | | | | | |
+| **RN.03** | | | | | | | | X | X | | | | | | | | | | | | | | | | | | |
+| **RN.04** | | | | | | | | X | | | | | | X | | | | | | | | | | | | | |
+| **RN.05** | | | X | | | | X | | | | | | | X | X | X | | | | | | | | | | | |
+| **RN.06** | | | | | | | | | | | | | X | | X | X | | | | | | | | | | X | |
+| **RN.07** | | | | | | | | | | | | | | X | | | | | | | | | | | | | |
+| **RN.08** | X | X | | | | | | | | | X | X | | | | | X | | X | | | X | X | | | | |
+| **RN.09** | | | | | | | | | | X | X | X | | | | | X | X | X | | | | | | | | |
+| **RN.10** | | | | | | | | X | | | | | | | | | | | | X | | | | | | | |
+| **RN.11** | | | X | X | | | | | | | | | | | | | | | | | | | | | | | |
+| **RN.12** | | | | | | | | | | | | | | | | | | | | | | | | | | X | |
+| **RN.13** | | | | | | | | | | | | | | | | | | | | | | | | | | | X |
+| **RN.14** | | | X | X | | | X | | | | | | | | | | | | | | X | | | | | | |
+| **RN.15** | | | X | | | | X | | | X | X | X | | | | | | | | | | | | X | | | |
+| **RN.16** | | | X | X | | | X | | | | | | | | | | | X | X | | | | | | X | | |
+| **RF.01** | | | X | X | | | X | X | | | | | | X | | | | | | | X | | | | | | |
+| **RF.02** | | | | | | | X | | | | | | X | X | X | X | | | | | | | | | | | |
+| **RF.03** | | | | | | | X | X | X | | | | | | | | | | | | | | | | | | |
+| **RF.04** | X | X | | | | | X | | | X | X | | | | | | | | | | | X | X | X | | | |
+| **RF.05** | X | X | | | | | | | | X | X | | | | | | X | X | X | X | | | X | | X | | |
+| **RF.06** | | | | | | | X | X | | | | | | X | | | | | | | | | | | | | |
+| **RF.07** | | | | | | | X | | | X | | | | | | | | | | | | | | | | | |
+| **RF.08** | | | | | | | X | | | | | | | X | | | | | | | | | | | | | |
+| **RF.09** | | | | | | | | | | | | | | | | | | | | X | | | | | | | |
+| **RF.10** | | | | | | | | | X | | | | | | | | | | | | | | | | | X | X |
 
 
 ---
