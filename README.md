@@ -4,8 +4,7 @@
 ## Miembros del grupo L5-AM-8
 | Integrantes |  |
 | :--- | :---: |
-| 1. Morilla Rodríguez, Jorge | <img src="foto_grupo.png" height="300" alt="Grupo"> |
----
+| 1. Morilla Rodríguez, Jorge | <img src="foto_grupo.jpg" height="300" alt="Grupo"> |---
 
 ## Índice
 - [Base de datos para una empresa de transporte.](#base-de-datos-para-una-empresa-de-transporte)
