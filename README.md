@@ -850,18 +850,214 @@ Como administrador quiero que el sistema registre cada cambio en viajes, billete
 
 ## 7. Modelo relacional en 3FN
 
-*(Entregable 3)*
+A continuación se detallan las relaciones resultantes tras la transformación del Modelo Conceptual al Modelo Relacional, garantizando el cumplimiento de la **Tercera Forma Normal (3FN)**. Las claves primarias aparecen subrayadas y las claves foráneas en cursiva.
+
+
+### Entidades Fuertes y Subclases
+
+* **Usuarios** (__<u>id</u>__, dni, nombre, apellido1, apellido2, fechaNacimiento, telefono, email, contraseña, nombreUsuario)
+    * *AK: `dni`*
+    * *AK: `email`*
+    * *AK: `nombreUsuario`*
+* **Clientes** (__<u>id</u>__, *usuarioId*, fechaRegistro, tarifa)
+    * *FK: `usuarioId` referencia a `Usuarios(id)`.*
+    * *AK: `usuarioId` (herencia 1:1)*
+* **Empleados** (__<u>id</u>__, *usuarioId*, numeroEmpleado, fechaIngreso, salario)
+    * *FK: `usuarioId` referencia a `Usuarios(id)`.*
+    * *AK: `numeroEmpleado`*
+    * *AK: `usuarioId` (herencia 1:1)*
+* **Centrales** (__<u>id</u>__, codigo, nombre, ciudad, direccion, telefono)
+    * *AK: `codigo`*
+* **Controladores** (__<u>id</u>__, *empleadoId*, turno, *centralId*)
+    * *FK: `empleadoId` referencia a `Empleados(id)`.*
+    * *FK: `centralId` referencia a `Centrales(id)`.*
+    * *AK: `empleadoId` (herencia 1:1)*
+* **Conductores** (__<u>id</u>__, *empleadoId*, numeroLicencia, habilitacion, fechaCaducidadLicencia)
+    * *FK: `empleadoId` referencia a `Empleados(id)`.*
+    * *AK: `empleadoId` (herencia 1:1)*
+    * *AK: `numeroLicencia`*
+* **Administradores** (__<u>id</u>__, *empleadoId*, departamento)
+    * *FK: `empleadoId` referencia a `Empleados(id)`.*
+    * *AK: `empleadoId` (herencia 1:1)*
+* **Estaciones** (__<u>id</u>__, codigo, nombre, ciudad, direccion, tipo, numeroAndenes, *centralId*)
+    * *FK: `centralId` referencia a `Centrales(id)`.*
+    * *AK: `codigo`*
+* **Lineas** (__<u>id</u>__, codigo, nombre, tipo, precioPorKm, activa, *administradorId*)
+    * *FK: `administradorId` referencia a `Administradores(id)`.*
+    * *AK: `codigo`*
+* **Paradas** (__<u>id</u>__, orden, minutosDesdeOrigen, kmDesdeOrigen, *estacionId*, *lineaId*)
+    * *FK: `estacionId` referencia a `Estaciones(id)`.*
+    * *FK: `lineaId` referencia a `Lineas(id)`.*
+    * *UNIQUE: `(lineaId, orden)`*
+    * *UNIQUE: `(lineaId, estacionId)`*
+* **Vehiculos** (__<u>id</u>__, codigo, tipo, matricula, modelo, capacidad, fechaAdquisicion, estado)
+    * *AK: `codigo`*
+    * *AK: `matricula`*
+* **Viajes** (__<u>id</u>__, codigo, fechaHoraSalida, fechaHoraLlegadaPrevista, estado, *lineaId*, *vehiculoId*, *conductorId*)
+    * *FK: `lineaId` referencia a `Lineas(id)`.*
+    * *FK: `vehiculoId` referencia a `Vehiculos(id)`.*
+    * *FK: `conductorId` referencia a `Conductores(id)`.*
+    * *AK: `codigo`*
+* **PasosEstacion** (__<u>id</u>__, fechaHoraReal, anden, *viajeId*, *estacionId*, *controladorId*)
+    * *FK: `viajeId` referencia a `Viajes(id)`.*
+    * *FK: `estacionId` referencia a `Estaciones(id)`.*
+    * *FK: `controladorId` referencia a `Controladores(id)`.*
+    * *UNIQUE: `(viajeId, estacionId)`*
+* **Billetes** (__<u>id</u>__, codigo, fechaHoraCompra, asiento, metodoPago, tarifa, precio, estado, *clienteId*, *viajeId*, *paradaOrigenId*, *paradaDestinoId*)
+    * *FK: `clienteId` referencia a `Clientes(id)`.*
+    * *FK: `viajeId` referencia a `Viajes(id)`.*
+    * *FK: `paradaOrigenId` referencia a `Paradas(id)`.*
+    * *FK: `paradaDestinoId` referencia a `Paradas(id)`.*
+    * *AK: `codigo`*
+* **Incidencias** (__<u>id</u>__, fechaHora, tipo, gravedad, descripcion, resuelta, *controladorId*, *estacionId*)
+    * *FK: `controladorId` referencia a `Controladores(id)`.*
+    * *FK: `estacionId` referencia a `Estaciones(id)`.*
+
+### Relaciones N:M (Tablas Intermedias)
+
+* **ConductoresLineas** (__<u>id</u>__, *conductorId*, *lineaId*)
+    * *FK: `conductorId` referencia a `Conductores(id)`.*
+    * *FK: `lineaId` referencia a `Lineas(id)`.*
+    * *UNIQUE: `(conductorId, lineaId)`*
+* **IncidenciasViajes** (__<u>id</u>__, *incidenciaId*, *viajeId*)
+    * *FK: `incidenciaId` referencia a `Incidencias(id)`.*
+    * *FK: `viajeId` referencia a `Viajes(id)`.*
+    * *UNIQUE: `(incidenciaId, viajeId)`*
+* **IncidenciasVehiculos** (__<u>id</u>__, *incidenciaId*, *vehiculoId*)
+    * *FK: `incidenciaId` referencia a `Incidencias(id)`.*
+    * *FK: `vehiculoId` referencia a `Vehiculos(id)`.*
+    * *UNIQUE: `(incidenciaId, vehiculoId)`*
+
+### Otras decisiones del paso a tablas
+
+* **Composiciones** (`Linea ◆ Parada` y `Viaje ◆ PasoEstacion`): la clave foránea hacia el todo (`Paradas.lineaId` y `PasosEstacion.viajeId`) lleva `ON DELETE CASCADE`, de forma que al borrar una línea o un viaje se borran sus partes.
+* **Asociación `Incidencia * — 1..* Viaje`**: el mínimo de un viaje no se puede expresar con una clave foránea. Se garantiza con el procedimiento `pRegistrarIncidencia`, que inserta la incidencia y su primer viaje en la misma transacción, y con el trigger `tIncidenciasViajes_minimo_bd`, que impide borrar el último viaje de una incidencia. La clave foránea `IncidenciasViajes.viajeId` es `ON DELETE RESTRICT` por el mismo motivo.
+* **Atributos derivados** (`/fechaHoraPrevista` y `/retrasoMinutos` de `PasoEstacion`): no se almacenan, ya que dependen de la hora de salida del viaje y de los minutos de la parada y guardarlos rompería la 3FN. Se calculan en la vista `vPasosEstacion` mediante la función `fHoraPrevistaPaso`.
+* **Restricciones sobre una sola fila** (por ejemplo, que la primera parada esté a 0 km o que un tren no tenga matrícula) se implementan con `CHECK`. Las que necesitan consultar otras tablas o la fecha actual se implementan con triggers (script 4).
+* MariaDB no permite usar en un `CHECK` una columna que tenga `ON UPDATE CASCADE`, por lo que `Billetes.paradaOrigenId`, `Billetes.paradaDestinoId` y `PasosEstacion.controladorId` solo tienen `ON DELETE RESTRICT`.
+
+---
 
 ### 7.1. Justificación de la estrategia de transformación de jerarquías
 
-*(Entregable 3)*
+En el Modelo Conceptual hay dos jerarquías de generalización, ambas **{completa, disjunta}**:
+
+1. **Usuario (Superclase)** $\rightarrow$ **Cliente**, **Empleado** (Subclases).
+2. **Empleado (Superclase)** $\rightarrow$ **Controlador**, **Conductor**, **Administrador** (Subclases).
+
+Para las dos se ha elegido la estrategia de **una tabla por cada clase de la jerarquía**.
+
+**Justificación técnica de la elección:**
+
+1. **Eliminación de nulos:**
+
+   * Con una sola tabla `Usuarios` habría que guardar en ella los atributos de todas las subclases (`tarifa`, `salario`, `turno`, `numeroLicencia`, `departamento`...), y la mayoría quedarían a `NULL`: un cliente no tiene salario y un administrador no tiene licencia. Con una tabla por clase, cada una contiene solo los atributos que le corresponden.
+
+2. **Mantenimiento de la 3FN:**
+
+   * Los atributos de cada subclase dependen solo de su clave. Además, otras tablas apuntan directamente a la subclase que les corresponde (`Viajes.conductorId` a `Conductores`, `Billetes.clienteId` a `Clientes`, `Lineas.administradorId` a `Administradores`), con lo que la propia clave foránea garantiza que el usuario tiene el rol correcto.
+
+3. **Integridad referencial:**
+
+   * Cada subclase tiene su propia clave subrogada `id` y una clave foránea hacia la superclase (`usuarioId` o `empleadoId`) con restricción `UNIQUE`, que convierte la relación en 1 a 1, y con `ON DELETE CASCADE ON UPDATE CASCADE`, de forma que al borrar un usuario se borran también sus filas en las subclases.
+
+4. **Cumplimiento de {completa, disjunta}:**
+
+   * **Completa:** los usuarios se dan de alta con los procedimientos `pInsertarCliente`, `pInsertarControlador`, `pInsertarConductor` y `pInsertarAdministrador`, que insertan en la superclase y en la subclase dentro de una misma transacción. Si falla cualquier paso se hace `ROLLBACK`, por lo que nunca queda un usuario o un empleado sin subclase.
+   * **Disjunta:** los triggers `tClientes_disjunta`, `tEmpleados_disjunta`, `tControladores_disjunta`, `tConductores_disjunta` y `tAdministradores_disjunta` impiden que un mismo usuario sea a la vez cliente y empleado, o que un mismo empleado tenga más de un rol.
+
+5. **Extensibilidad del modelo:**
+
+   * Si en el futuro hiciera falta un nuevo tipo de empleado, bastaría con añadir una nueva tabla enlazada a `Empleados`, sin modificar las tablas existentes ni los datos ya almacenados.
+
 
 ---
 ---
 
 ### 8. Matriz de trazabilidad MC/SQL (opcional):
 
-*(Entregable 3)*
+-Restricciones sobre el MC -> SQL, incluyendo relaciones entre clases, tablas, triggers y constraints. Columnas **E:** entidades, **A:** asociaciones y **R:** restricciones.
+
+| Elemento SQL (Fila) | Tipo | E:Usuario | E:Cliente | E:Empleado | E:Controlador | E:Conductor | E:Administrador | E:Central | E:Estacion | E:Linea | E:Parada | E:Vehiculo | E:Viaje | E:PasoEstacion | E:Billete | E:Incidencia | A:Herencia Usuario | A:Herencia Empleado | A:Controlador → Central | A:Estacion → Central | A:Linea → Administrador | A:Conductor → Linea | A:Linea ◆ Parada | A:Parada → Estacion | A:Viaje → Linea | A:Viaje → Vehiculo | A:Viaje → Conductor | A:Viaje ◆ PasoEstacion | A:PasoEstacion → Estacion | A:PasoEstacion → Controlador | A:Billete → Cliente | A:Billete → Viaje | A:Billete → Parada | A:Incidencia → Controlador | A:Incidencia → Estacion | A:Incidencia → Viaje | A:Incidencia → Vehiculo | R: Completa/Disjunta | R: Regla de negocio |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| TABLA: Usuarios | Tabla | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Clientes | Tabla |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Empleados | Tabla |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Centrales | Tabla |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Controladores | Tabla |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Conductores | Tabla |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Administradores | Tabla |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Estaciones | Tabla |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Lineas | Tabla |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Paradas | Tabla |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Vehiculos | Tabla |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: Viajes | Tabla |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   | X | X | X |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: PasosEstacion | Tabla |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   | X | X | X |   |   |   |   |   |   |   |   |   |
+| TABLA: Billetes | Tabla |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X | X | X |   |   |   |   |   |   |
+| TABLA: Incidencias | Tabla |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |
+| TABLA: ConductoresLineas | Tabla |   |   |   |   | X |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| TABLA: IncidenciasViajes | Tabla |   |   |   |   |   |   |   |   |   |   |   | X |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |
+| TABLA: IncidenciasVehiculos | Tabla |   |   |   |   |   |   |   |   |   |   | X |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |
+| TRIG: tClientes_disjunta | Trigger |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |
+| TRIG: tEmpleados_disjunta | Trigger |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |
+| TRIG: tControladores_disjunta | Trigger |   |   |   | X | X | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |
+| TRIG: tConductores_disjunta | Trigger |   |   |   | X | X | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |
+| TRIG: tAdministradores_disjunta | Trigger |   |   |   | X | X | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |
+| TRIG: tClientes_validar_bi / _bu (RN.06, RN.12) | Trigger | X | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |
+| TRIG: tConductoresLineas_habilitacion (RN.01) | Trigger |   |   |   |   | X |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |
+| TRIG: tParadas_validar_bi (RN.11, RN.14) | Trigger |   |   |   |   |   |   |   | X | X | X |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |
+| TRIG: tViajes_validar_bi / _bu (RN.01, RN.02, RN.03, RN.07, RN.14) | Trigger |   |   |   |   | X |   |   |   | X |   | X | X |   |   |   |   |   |   |   |   | X |   |   | X | X | X |   |   |   |   |   |   |   |   |   |   |   | X |
+| TRIG: tViajes_anularBilletes_au (RN.07) | Trigger |   |   |   |   |   |   |   |   |   |   |   | X |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   | X |
+| TRIG: tBilletes_validar_bi (RN.04, RN.05) | Trigger |   |   |   |   |   |   |   |   |   | X |   | X |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   | X |
+| TRIG: tBilletes_precio_bi (RN.06) | Trigger |   | X |   |   |   |   |   |   | X | X |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   | X |   |   |   |   |   | X |
+| TRIG: tBilletes_validar_bu (RN.04, RN.06) | Trigger |   |   |   |   |   |   |   |   |   |   |   | X |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |
+| TRIG: tPasosEstacion_validar_bi / _bu (RN.08, RN.15) | Trigger |   |   |   | X |   |   | X | X |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   | X |
+| TRIG: tPasosEstacion_retraso_ai / _au (RN.09) | Trigger |   |   |   |   |   |   |   |   |   |   |   | X | X |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   | X |
+| TRIG: tIncidencias_validar_bi (RN.08) | Trigger |   |   |   | X |   |   |   | X |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   | X |
+| TRIG: tIncidencias_validar_bu (RN.16) | Trigger |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |
+| TRIG: tIncidencias_resolver_au (RN.10) | Trigger |   |   |   |   |   |   |   |   |   |   | X |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   | X |
+| TRIG: tIncidenciasViajes_validar_bi (RN.08, RN.16) | Trigger |   |   |   |   |   |   |   | X |   |   |   | X |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   | X |
+| TRIG: tIncidenciasViajes_minimo_bd (RN.16) | Trigger |   |   |   |   |   |   |   |   |   |   |   | X |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   | X |
+| TRIG: tIncidenciasVehiculos_averia_ai (RN.10) | Trigger |   |   |   |   |   |   |   |   |   |   | X |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   | X |
+| FK: Clientes.usuarioId → Usuarios | Constraint | X | X |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Empleados.usuarioId → Usuarios | Constraint | X |   | X |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Controladores.empleadoId → Empleados | Constraint |   |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Conductores.empleadoId → Empleados | Constraint |   |   | X |   | X |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Administradores.empleadoId → Empleados | Constraint |   |   | X |   |   | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Controladores.centralId → Centrales | Constraint |   |   |   | X |   |   | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Estaciones.centralId → Centrales | Constraint |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Lineas.administradorId → Administradores | Constraint |   |   |   |   |   | X |   |   | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Paradas.lineaId → Lineas (CASCADE) | Constraint |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Paradas.estacionId → Estaciones | Constraint |   |   |   |   |   |   |   | X |   | X |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Viajes.lineaId → Lineas | Constraint |   |   |   |   |   |   |   |   | X |   |   | X |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Viajes.vehiculoId → Vehiculos | Constraint |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: Viajes.conductorId → Conductores | Constraint |   |   |   |   | X |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: PasosEstacion.viajeId → Viajes (CASCADE) | Constraint |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |
+| FK: PasosEstacion.estacionId → Estaciones | Constraint |   |   |   |   |   |   |   | X |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |
+| FK: PasosEstacion.controladorId → Controladores | Constraint |   |   |   | X |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |
+| FK: Billetes.clienteId → Clientes | Constraint |   | X |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |
+| FK: Billetes.viajeId → Viajes | Constraint |   |   |   |   |   |   |   |   |   |   |   | X |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |
+| FK: Billetes.paradaOrigenId / paradaDestinoId → Paradas | Constraint |   |   |   |   |   |   |   |   |   | X |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |
+| FK: Incidencias.controladorId → Controladores | Constraint |   |   |   | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |
+| FK: Incidencias.estacionId → Estaciones | Constraint |   |   |   |   |   |   |   | X |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |
+| FK: ConductoresLineas.conductorId / lineaId | Constraint |   |   |   |   | X |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| FK: IncidenciasViajes.incidenciaId / viajeId | Constraint |   |   |   |   |   |   |   |   |   |   |   | X |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |
+| FK: IncidenciasVehiculos.incidenciaId / vehiculoId | Constraint |   |   |   |   |   |   |   |   |   |   | X |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |
+| UK: Clientes(usuarioId), Empleados(usuarioId) | Constraint |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| UK: Controladores / Conductores / Administradores(empleadoId) | Constraint |   |   |   | X | X | X |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| UK: Usuarios(dni), (email), (nombreUsuario) (RN.12) | Constraint | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |
+| UK: Paradas(lineaId, orden), (lineaId, estacionId) (RN.14) | Constraint |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |
+| UK: PasosEstacion(viajeId, estacionId) | Constraint |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   | X | X |   |   |   |   |   |   |   |   |   |   |
+| UK: ConductoresLineas(conductorId, lineaId) | Constraint |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| UK: IncidenciasViajes(incidenciaId, viajeId) | Constraint |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |
+| UK: IncidenciasVehiculos(incidenciaId, vehiculoId) | Constraint |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |
+| CK: Usuarios contraseña ≥ 8 caracteres | Constraint | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |
+| CK: Empleados salario > 0 | Constraint |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| CK: Vehiculos autobús con matrícula / tren sin matrícula (RN.13) | Constraint |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |
+| CK: Paradas primera parada a 0 min y 0 km (RN.14) | Constraint |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |
+| CK: Viajes llegada prevista > salida | Constraint |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
+| CK: PasosEstacion hora real ⇔ controlador (RN.15) | Constraint |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   | X |
+| CK: Billetes origen ≠ destino, precio ≥ 0 | Constraint |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   |   |   |   |   |   |
 
 ---
 ---
